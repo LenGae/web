@@ -1,0 +1,30 @@
+import { createRouter, createWebHistory } from 'vue-router';
+import { useAuth } from '../stores/auth';
+import LoginView from '../views/LoginView.vue';
+import DashboardView from '../views/DashboardView.vue';
+
+const router = createRouter({
+    history: createWebHistory(),
+    routes: [
+        { path: '/',          redirect: '/dashboard' },
+        { path: '/login',     component: LoginView },
+        { path: '/dashboard', component: DashboardView, meta: { requiresAuth: true } },
+    ],
+});
+
+router.beforeEach(async (to) => {
+    const { user, ready, fetchMe } = useAuth();
+
+    if (!ready.value) {
+        await fetchMe();
+    }
+
+    if (to.meta.requiresAuth && !user.value) {
+        return { path: '/login' };
+    }
+    if (to.path === '/login' && user.value) {
+        return { path: '/dashboard' };
+    }
+});
+
+export default router;
