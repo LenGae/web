@@ -2,8 +2,9 @@ const express = require('express');
 const router = express.Router();
 const logs = require('../db/logs');
 const requireAuth = require('../middleware/auth');
+const { requireStaff } = require('../middleware/roles');
 
-router.get('/', async (req, res) => {
+router.get('/', requireAuth, requireStaff, async (req, res) => {
     try {
         const data = await logs.getLogs();
         return res.status(200).json(data);
@@ -23,7 +24,7 @@ router.get('/my', requireAuth, async (req, res) => {
     }
 });
 
-router.get('/level/:level', async (req, res) => {
+router.get('/level/:level', requireAuth, requireStaff, async (req, res) => {
     try {
         const { level } = req.params;
         if (!level) {

@@ -1,9 +1,8 @@
 <template>
     <EntityList
-        title="Мои платежи"
-        :loader="paymentsApi.my"
+        title="Платежи сервиса"
+        :loader="paymentsApi.list"
         :deleter="paymentsApi.remove"
-        :on-create="paymentsApi.create"
         :on-update="(id, data) => paymentsApi.update(Number(id), data)"
         id-field="id_payment"
         :fields="['id_payment', 'amount', 'status', 'paid_at']"

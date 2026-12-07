@@ -2,8 +2,9 @@ const express = require('express');
 const router = express.Router();
 const roles = require('../db/roles');
 const requireAuth = require('../middleware/auth');
+const { requireAdmin } = require('../middleware/roles');
 
-router.get('/', requireAuth, async (req, res) => {
+router.get('/', requireAuth, requireAdmin, async (req, res) => {
     try {
         const data = await roles.getRoles();
         return res.status(200).json(data);
@@ -13,7 +14,7 @@ router.get('/', requireAuth, async (req, res) => {
     }
 });
 
-router.post('/', requireAuth, async (req, res) => {
+router.post('/', requireAuth, requireAdmin, async (req, res) => {
     try {
         const { name, description } = req.body || {};
         if (!name || typeof name !== 'string' || !name.trim()) {
@@ -33,7 +34,7 @@ router.post('/', requireAuth, async (req, res) => {
     }
 });
 
-router.patch('/:id', requireAuth, async (req, res) => {
+router.patch('/:id', requireAuth, requireAdmin, async (req, res) => {
     try {
         const { id } = req.params;
         const { name, description } = req.body || {};
@@ -48,7 +49,7 @@ router.patch('/:id', requireAuth, async (req, res) => {
     }
 });
 
-router.delete('/:id', requireAuth, async (req, res) => {
+router.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
     try {
         const { id } = req.params;
         const result = await roles.deleteRole(id);

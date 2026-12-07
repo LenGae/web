@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const versions = require('../db/softwareVersions');
 const requireAuth = require('../middleware/auth');
+const { requireAdmin } = require('../middleware/roles');
 
 router.get('/', async (req, res) => {
     try {
@@ -24,7 +25,7 @@ router.get('/latest', async (req, res) => {
     }
 });
 
-router.post('/', requireAuth, async (req, res) => {
+router.post('/', requireAuth, requireAdmin, async (req, res) => {
     try {
         const { version } = req.body || {};
         if (!version || typeof version !== 'string' || !version.trim()) {
@@ -41,7 +42,7 @@ router.post('/', requireAuth, async (req, res) => {
     }
 });
 
-router.patch('/:id', requireAuth, async (req, res) => {
+router.patch('/:id', requireAuth, requireAdmin, async (req, res) => {
     try {
         const { id } = req.params;
         const updated = await versions.updateVersion(id, req.body);
@@ -53,7 +54,7 @@ router.patch('/:id', requireAuth, async (req, res) => {
     }
 });
 
-router.delete('/:id', requireAuth, async (req, res) => {
+router.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
     try {
         const { id } = req.params;
         const result = await versions.deleteVersion(id);

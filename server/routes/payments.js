@@ -2,8 +2,9 @@ const express = require('express');
 const router = express.Router();
 const payments = require('../db/payments');
 const requireAuth = require('../middleware/auth');
+const { requireAdmin } = require('../middleware/roles');
 
-router.get('/', async (req, res) => {
+router.get('/', requireAuth, requireAdmin, async (req, res) => {
     try {
         const data = await payments.getPayments();
         return res.status(200).json(data);
@@ -40,7 +41,7 @@ router.post('/', requireAuth, async (req, res) => {
     }
 });
 
-router.patch('/:id/status', requireAuth, async (req, res) => {
+router.patch('/:id/status', requireAuth, requireAdmin, async (req, res) => {
     try {
         const { id } = req.params;
         const { status } = req.body || {};
@@ -53,7 +54,7 @@ router.patch('/:id/status', requireAuth, async (req, res) => {
     }
 });
 
-router.delete('/:id', requireAuth, async (req, res) => {
+router.delete('/:id', requireAuth, requireAdmin, async (req, res) => {
     try {
         const { id } = req.params;
         const result = await payments.deletePayment(id);

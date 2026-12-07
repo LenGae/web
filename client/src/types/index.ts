@@ -15,34 +15,85 @@ export interface User {
     created_at: string;
 }
 
-export interface Skill {
-    id_skill: number;
+export interface Tariff {
+    id_tariff: number;
     name: string;
-    id_role: number;
+    price: number;
+    duration_days: number;
+    devices_limit: number;
+    description: string | null;
+    is_popular: number;
+    is_active: number;
 }
 
-export interface Task {
-    id_task: number;
+export interface PromoCode {
+    id_promocode: number;
+    code: string;
+    discount_percent: number;
+    max_uses: number;
+    used_count: number;
+    valid_until: string;
+    is_active: number;
+}
+
+export interface SubscriptionRecord {
+    id_subscription: number;
+    id_user: number;
+    id_tariff: number;
+    tariff_name: string;
+    devices_limit: number;
+    duration_days: number;
+    start_date: string;
+    end_date: string;
+    status: string;
+}
+
+export interface SubscriptionInfo {
+    active: boolean;
+    isPremium: boolean;
+    daysLeft: number;
+    subscription: SubscriptionRecord | null;
+}
+
+export interface VpnServer {
+    id_server: number;
     name: string;
-    id_role: number;
+    country_code: string;
+    city: string;
+    ip_address: string;
+    port: number;
+    protocol: string;
+    ping_ms: number;
+    current_load: number;
+    is_premium: number;
+    is_active: number;
+    available_for_user?: boolean;
 }
 
-export interface WorkEnvironment {
-    id_env: number;
-    name: string;
-    id_role: number;
+export interface VpnKey {
+    id_key: number;
+    id_user: number;
+    id_server: number;
+    vless_uuid: string;
+    vless_uri: string;
+    server_name: string;
+    country_code: string;
+    city: string;
+    ping_ms: number;
+    created_at: string;
 }
 
-export interface Motivation {
-    id_motivation: number;
-    description: string;
-    id_role: number;
-}
-
-export interface SoftwareRequirement {
-    id_req: number;
-    description: string;
-    id_role: number;
+export interface AdminDashboardStats {
+    usersCnt: number;
+    activeSubs: number;
+    activeSrvs: number;
+    openTickets: number;
+    totalTickets: number;
+    totalPayments: number;
+    paidRevenue: number;
+    totalLogs: number;
+    ticketByStatus: { status: string; value: number }[];
+    serverLoad: { name: string; current_load: number; ping_ms: number }[];
 }
 
 export interface SoftwareVersion {

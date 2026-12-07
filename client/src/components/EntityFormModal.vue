@@ -1,6 +1,6 @@
 <template>
     <n-modal :show="visible" @mask-click="$emit('close')">
-        <n-card :title="title" style="width: 500px" :bordered="false">
+        <n-card :title="title" style="width: min(500px, 95vw)" :bordered="false">
             <n-form>
                 <n-form-item
                     v-for="field in fields"

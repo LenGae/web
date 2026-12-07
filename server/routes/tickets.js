@@ -2,8 +2,9 @@ const express = require('express');
 const router = express.Router();
 const tickets = require('../db/tickets');
 const requireAuth = require('../middleware/auth');
+const { requireStaff } = require('../middleware/roles');
 
-router.get('/', async (req, res) => {
+router.get('/', requireAuth, requireStaff, async (req, res) => {
     try {
         const data = await tickets.getTickets();
         return res.status(200).json(data);
@@ -21,11 +22,14 @@ router.get('/my', requireAuth, async (req, res) => {
     }
 });
 
-router.get('/:id', async (req, res) => {
+router.get('/:id', requireAuth, async (req, res) => {
     try {
         const { id } = req.params;
         const ticket = await tickets.getTicketById(id);
         if (!ticket) return res.status(404).json({ message: 'Тикет не найден' });
+        if (req.userRole === 1 && ticket.id_user !== req.userId) {
+            return res.status(403).json({ message: 'Нет доступа к чужому тикету' });
+        }
         return res.status(200).json(ticket);
     } catch (err) {
         return res.status(500).json({ message: 'Внутренняя ошибка сервера' });
@@ -41,14 +45,13 @@ router.post('/', requireAuth, async (req, res) => {
         }
 
         const now = new Date();
-        const slaDate = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000); 
-        
+        const slaDate = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
         const sla_deadline = slaDate.toISOString().split('T')[0];
 
         const ticket = await tickets.addTicket({
             id_user: req.userId,
             subject: subject.trim(),
-            sla_deadline: sla_deadline
+            sla_deadline
         });
 
         return res.status(201).json(ticket);
@@ -58,7 +61,7 @@ router.post('/', requireAuth, async (req, res) => {
     }
 });
 
-router.patch('/:id/assign', requireAuth, async (req, res) => {
+router.patch('/:id/assign', requireAuth, requireStaff, async (req, res) => {
     try {
         const { id } = req.params;
         const { id_specialist } = req.body || {};
@@ -73,7 +76,7 @@ router.patch('/:id/assign', requireAuth, async (req, res) => {
     }
 });
 
-router.patch('/:id/status', requireAuth, async (req, res) => {
+router.patch('/:id/status', requireAuth, requireStaff, async (req, res) => {
     try {
         const { id } = req.params;
         const { status } = req.body || {};
@@ -91,10 +94,14 @@ router.patch('/:id/status', requireAuth, async (req, res) => {
 router.delete('/:id', requireAuth, async (req, res) => {
     try {
         const { id } = req.params;
-        const result = await tickets.deleteTicket(id);
-        if (!result || result.changes === 0) {
+        const existing = await tickets.getTicketById(id);
+        if (!existing) {
             return res.status(404).json({ message: 'Тикет не найден' });
         }
+        if (req.userRole === 1 && existing.id_user !== req.userId) {
+            return res.status(403).json({ message: 'Нельзя удалить чужой тикет' });
+        }
+        await tickets.deleteTicket(id);
         return res.status(200).json({ ok: true });
     } catch (err) {
         return res.status(500).json({ message: 'Внутренняя ошибка сервера' });
@@ -106,10 +113,14 @@ router.patch('/:id', requireAuth, async (req, res) => {
         const { id } = req.params;
         const existing = await tickets.getTicketById(id);
         if (!existing) return res.status(404).json({ message: 'Тикет не найден' });
-        if (existing.id_user !== req.userId) {
+        if (req.userRole === 1 && existing.id_user !== req.userId) {
             return res.status(403).json({ message: 'Нет доступа' });
         }
-        const updated = await tickets.updateTicket(id, req.body);
+        const updated = await tickets.updateTicket(id, {
+            subject: req.body?.subject ?? existing.subject,
+            sla_deadline: req.body?.sla_deadline ?? existing.sla_deadline,
+            status: req.userRole >= 2 ? (req.body?.status ?? existing.status) : existing.status
+        });
         return res.status(200).json(updated);
     } catch (err) {
         return res.status(500).json({ message: 'Внутренняя ошибка сервера' });

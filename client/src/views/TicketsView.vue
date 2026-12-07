@@ -1,9 +1,8 @@
 <template>
     <EntityList
-        title="Мои тикеты"
-        :loader="ticketsApi.my"
+        title="Все тикеты поддержки"
+        :loader="ticketsApi.list"
         :deleter="ticketsApi.remove"
-        :on-create="ticketsApi.create"
         :on-update="(id, data) => ticketsApi.update(Number(id), data)"
         id-field="id_ticket"
         :fields="['id_ticket', 'subject', 'status', 'id_specialist', 'sla_deadline', 'created_at']"
