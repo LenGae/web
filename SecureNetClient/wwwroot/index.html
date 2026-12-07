@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SecureNet Client v2.4</title>
+    <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+    <div id="app" class="app-shell">
+        <!-- Верхняя кастомная строка окна Windows -->
+        <header class="titlebar" id="titlebar">
+            <div class="tb-left" id="drag-zone">
+                <span class="tb-dot" id="tb-status-dot"></span>
+                <span class="tb-title">SecureNet Client v2.4 (C# / WebView2)</span>
+            </div>
+            <div class="tb-controls">
+                <button class="tb-btn" id="btn-win-min" title="Свернуть">—</button>
+                <button class="tb-btn" id="btn-win-max" title="Развернуть">□</button>
+                <button class="tb-btn tb-close" id="btn-win-close" title="Свернуть в трей / Закрыть">✕</button>
+            </div>
+        </header>
+
+        <!-- Экран входа / регистрации (W-AUTH) -->
+        <main id="auth-screen" class="auth-screen hidden">
+            <div class="auth-card">
+                <div class="auth-brand">
+                    <span class="brand-dot"></span>
+                    <div>
+                        <h1>SecureNet Client</h1>
+                        <p>Десктопный клиент защищённого VPN (Windows)</p>
+                    </div>
+                </div>
+
+                <div class="auth-tabs">
+                    <button class="auth-tab active" data-auth-mode="login">Вход</button>
+                    <button class="auth-tab" data-auth-mode="register">Регистрация</button>
+                </div>
+
+                <form id="auth-form" class="auth-form">
+                    <div class="field">
+                        <label for="auth-login">Логин</label>
+                        <input id="auth-login" type="text" placeholder="Введите логин" required />
+                    </div>
+                    <div class="field hidden" id="auth-email-wrap">
+                        <label for="auth-email">Email</label>
+                        <input id="auth-email" type="email" placeholder="user@example.com" />
+                    </div>
+                    <div class="field">
+                        <label for="auth-pass">Пароль</label>
+                        <input id="auth-pass" type="password" placeholder="Введите пароль" required />
+                    </div>
+
+                    <div id="auth-error" class="alert-error hidden"></div>
+
+                    <button type="submit" class="btn-primary full" id="auth-submit-btn">Войти в клиент</button>
+                </form>
+
+                <div class="auth-api-row">
+                    <span>Сервер API:</span>
+                    <input id="auth-api-url" type="text" value="http://127.0.0.1:3001" />
+                </div>
+            </div>
+        </main>
+
+        <!-- Основной интерфейс Desktop-клиента -->
+        <div id="main-shell" class="main-shell hidden">
+            <aside class="sidebar">
+                <nav class="nav-list">
+                    <button class="nav-item active" data-nav="connect">
+                        <span class="nav-ico">🛡️</span>
+                        <span>Подключение</span>
+                    </button>
+                    <button class="nav-item" data-nav="servers">
+                        <span class="nav-ico">🌐</span>
+                        <span id="nav-servers-label">Серверы (0)</span>
+                    </button>
+                    <button class="nav-item" data-nav="wfp">
+                        <span class="nav-ico">⚙️</span>
+                        <span>Настройки WFP</span>
+                    </button>
+                    <button class="nav-item" data-nav="billing">
+                        <span class="nav-ico">💳</span>
+                        <span>Тарифы / Оплата</span>
+                    </button>
+                    <button class="nav-item" data-nav="support">
+                        <span class="nav-ico">💬</span>
+                        <span id="nav-support-label">Техподдержка</span>
+                    </button>
+                    <button class="nav-item nav-logout" id="btn-logout">
+                        <span class="nav-ico">🚪</span>
+                        <span>Выход</span>
+                    </button>
+                </nav>
+
+                <div class="sidebar-user">
+                    <span class="user-role-dot"></span>
+                    <span id="sidebar-user-login">Пользователь</span>
+                </div>
+            </aside>
+
+            <section class="workspace" id="workspace">
+                <!-- 1. Подключение (W-MAIN-CONN) -->
+                <div class="view-pane" id="view-connect">
+                    <div class="view-header">
+                        <h1>Управление безопасным каналом связи</h1>
+                        <div class="badge-pill" id="sub-badge">● БАЗОВЫЙ ДОСТУП</div>
+                    </div>
+
+                    <div class="hero-card" id="hero-card">
+                        <div class="hero-info">
+                            <div class="tunnel-state" id="tunnel-state-line">
+                                ● ГОТОВ К ПОДКЛЮЧЕНИЮ
+                            </div>
+                            <div class="hero-headline" id="hero-headline">
+                                Отключено (Custom UDP)
+                            </div>
+                            <button class="server-chip" id="btn-hero-server" title="Выбрать другой сервер">
+                                <span class="flag-badge" id="hero-flag">NL</span>
+                                <span id="hero-server-name">Выбор сервера...</span>
+                                <span class="chip-ping" id="hero-ping">— ms</span>
+                            </button>
+                        </div>
+
+                        <button class="power-circle" id="btn-power" title="Подключить / Отключить (Ctrl+Shift+C)">
+                            <svg id="ico-power-check" class="hidden" viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                            <svg id="ico-power-off" viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M18.36 6.64a9 9 0 1 1-12.73 0"></path>
+                                <line x1="12" y1="2" x2="12" y2="12"></line>
+                            </svg>
+                        </button>
+                    </div>
+
+                    <div class="metrics-row">
+                        <div class="metric-card">
+                            <span class="metric-label">ВИРТУАЛЬНЫЙ IP</span>
+                            <span class="metric-val cyan" id="m-vip">—</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">СКОРОСТЬ ЗАГРУЗКИ</span>
+                            <span class="metric-val" id="m-speed">0.0 Мбит/с</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">ПЕРЕДАНО ТРАФИКА</span>
+                            <span class="metric-val" id="m-traffic">0.00 МБ</span>
+                        </div>
+                        <div class="metric-card">
+                            <span class="metric-label">ВРЕМЯ СЕССИИ</span>
+                            <span class="metric-val" id="m-time">00:00:00</span>
+                        </div>
+                    </div>
+
+                    <div class="toggles-row">
+                        <div class="toggle-card">
+                            <div>
+                                <div class="toggle-title">Аварийная блокировка KillSwitch</div>
+                                <div class="toggle-sub">Блокирует стек WFP при сбое туннеля</div>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="chk-killswitch" />
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="toggle-card">
+                            <div>
+                                <div class="toggle-title">Служба автозапуска в трей</div>
+                                <div class="toggle-sub">Запуск службы TUN в фоне вместе с ОС</div>
+                            </div>
+                            <label class="switch">
+                                <input type="checkbox" id="chk-autostart" />
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Серверы (W-LOC-SELECT) -->
+                <div class="view-pane hidden" id="view-servers">
+                    <div class="view-header">
+                        <h1>Выбор локации сервера</h1>
+                        <button class="btn-secondary" id="btn-ping-all">Измерить пинг</button>
+                    </div>
+
+                    <div class="filter-bar">
+                        <button class="filter-chip active" data-srv-filter="all">Все узлы</button>
+                        <button class="filter-chip" data-srv-filter="available">Доступные мне</button>
+                        <button class="filter-chip" data-srv-filter="fast">Быстрый отклик (&lt; 40 ms)</button>
+                    </div>
+
+                    <div class="servers-list" id="servers-list"></div>
+                </div>
+
+                <!-- 3. Настройки WFP (W-SETTINGS) -->
+                <div class="view-pane hidden" id="view-wfp">
+                    <div class="view-header">
+                        <h1>Настройки WFP и интеграции с Windows</h1>
+                        <span class="tag-muted" id="wfp-mode-badge">WFP: готов</span>
+                    </div>
+
+                    <div class="settings-grid">
+                        <div class="card">
+                            <h3>Защита и протокол</h3>
+                            <div class="setting-row">
+                                <div>
+                                    <div class="toggle-title">WFP KillSwitch</div>
+                                    <div class="toggle-sub" id="wfp-status-desc">Отключён</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="chk-killswitch-settings" />
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <div class="setting-row">
+                                <div>
+                                    <div class="toggle-title">Сворачивать в трей при нажатии [✕]</div>
+                                    <div class="toggle-sub">Сохранять активный туннель в фоне</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="chk-tray-minimize" checked />
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <div class="setting-row">
+                                <div>
+                                    <div class="toggle-title">Автозапуск с Windows (HKCU\Run)</div>
+                                    <div class="toggle-sub">Стартует в системном трее при входе</div>
+                                </div>
+                                <label class="switch">
+                                    <input type="checkbox" id="chk-autostart-settings" />
+                                    <span class="slider"></span>
+                                </label>
+                            </div>
+                            <div class="setting-row">
+                                <div>
+                                    <div class="toggle-title">Транспортный протокол</div>
+                                    <div class="toggle-sub">Выбор туннеля подключения</div>
+                                </div>
+                                <select id="sel-protocol" class="dark-select">
+                                    <option value="Custom UDP">Custom UDP</option>
+                                    <option value="Custom UDP + VLESS">Custom UDP + VLESS</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <h3>Горячие клавиши и обновления</h3>
+                            <div class="hotkey-list">
+                                <div class="hotkey-item">
+                                    <span>Подключить / Отключить VPN</span>
+                                    <kbd>Ctrl + Shift + C</kbd>
+                                </div>
+                                <div class="hotkey-item">
+                                    <span>Переключить KillSwitch WFP</span>
+                                    <kbd>Ctrl + Shift + K</kbd>
+                                </div>
+                            </div>
+                            <div class="version-box">
+                                <div>Текущая сборка: <strong>v2.4.0 (C# .NET 8 / WebView2)</strong></div>
+                                <div id="version-check-msg" class="toggle-sub">Нажмите для проверки актуальной версии на сервере</div>
+                                <button class="btn-secondary" id="btn-check-updates" style="margin-top: 8px;">Проверить обновления</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Тарифы / Оплата (W-BILLING) -->
+                <div class="view-pane hidden" id="view-billing">
+                    <div class="view-header">
+                        <h1>Тарифы, оплата и ключи VLESS</h1>
+                        <div class="badge-pill" id="billing-sub-pill">● БАЗОВЫЙ ДОСТУП</div>
+                    </div>
+
+                    <div class="tariffs-grid" id="desktop-tariffs-grid"></div>
+
+                    <div class="billing-bottom">
+                        <div class="card">
+                            <div class="card-head-row">
+                                <h3>ЭКСПОРТ КОНФИГУРАЦИИ VLESS / QR</h3>
+                                <button class="btn-secondary small hidden" id="btn-desktop-gen-key">+ Новый ключ</button>
+                            </div>
+                            <div id="desktop-vless-box" class="vless-box">
+                                <span class="toggle-sub">Оформите тариф выше, чтобы получить VLESS-ключ и QR-код.</span>
+                            </div>
+                        </div>
+
+                        <div class="card promo-card">
+                            <h3>АКТИВАЦИЯ ПРОМОКОДА</h3>
+                            <input id="desktop-promo-input" type="text" class="dark-input" placeholder="Введите промокод" />
+                            <button class="btn-outline-blue" id="btn-apply-promo">Применить</button>
+                            <div id="desktop-promo-status" class="promo-ok hidden"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 5. Техподдержка (W-SUPPORT) -->
+                <div class="view-pane hidden" id="view-support">
+                    <div class="view-header">
+                        <h1>Техническая поддержка</h1>
+                        <button class="btn-primary" id="btn-new-ticket">+ Новое обращение</button>
+                    </div>
+
+                    <div class="card">
+                        <div id="tickets-list" class="tickets-list"></div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Модалка создания тикета -->
+        <div id="modal-new-ticket" class="modal-backdrop hidden">
+            <div class="modal-card">
+                <div class="modal-head">
+                    <h3>Новое обращение в поддержку</h3>
+                    <button class="tb-btn" id="btn-close-new-ticket">✕</button>
+                </div>
+                <div class="field">
+                    <label for="new-ticket-subject">Тема обращения</label>
+                    <input id="new-ticket-subject" type="text" class="dark-input" placeholder="Опишите вопрос или проблему" />
+                </div>
+                <div class="modal-actions">
+                    <button class="btn-secondary" id="btn-cancel-new-ticket">Отмена</button>
+                    <button class="btn-primary" id="btn-create-ticket-save">Создать тикет</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Модалка чата по тикету -->
+        <div id="modal-chat" class="modal-backdrop hidden">
+            <div class="modal-card chat-modal">
+                <div class="modal-head">
+                    <div class="chat-title-wrap">
+                        <span class="tb-dot online"></span>
+                        <h3 id="chat-modal-title">Чат по тикету</h3>
+                    </div>
+                    <button class="tb-btn" id="btn-close-chat">✕</button>
+                </div>
+                <div class="chat-messages" id="chat-messages"></div>
+                <div class="chat-compose">
+                    <textarea id="chat-input" rows="2" placeholder="Напишите сообщение в поддержку..."></textarea>
+                    <button class="btn-primary" id="btn-send-msg">Отправить</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Всплывающий тост -->
+        <div id="toast-box" class="toast hidden"></div>
+    </div>
+
+    <script src="qrcode.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
