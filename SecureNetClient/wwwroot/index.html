@@ -278,8 +278,11 @@
                     <div class="billing-bottom">
                         <div class="card">
                             <div class="card-head-row">
-                                <h3>ЭКСПОРТ КОНФИГУРАЦИИ VLESS / QR</h3>
-                                <button class="btn-secondary small hidden" id="btn-desktop-gen-key">+ Новый ключ</button>
+                                <h3 id="vless-count-title">ЭКСПОРТ КОНФИГУРАЦИИ VLESS / QR</h3>
+                                <div style="display:flex;gap:8px;align-items:center;">
+                                    <select id="desktop-key-server" class="dark-select small-select hidden"></select>
+                                    <button class="btn-secondary small hidden" id="btn-desktop-gen-key">+ Новый ключ</button>
+                                </div>
                             </div>
                             <div id="desktop-vless-box" class="vless-box">
                                 <span class="toggle-sub">Оформите тариф выше, чтобы получить VLESS-ключ и QR-код.</span>

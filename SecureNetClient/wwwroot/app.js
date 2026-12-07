@@ -244,6 +244,22 @@ function renderSubscriptionBadges() {
         $('billing-sub-pill').className = 'badge-pill';
     }
     $('btn-desktop-gen-key').classList.toggle('hidden', !prem);
+    $('desktop-key-server').classList.toggle('hidden', !prem);
+
+    const srvSel = $('desktop-key-server');
+    const prevVal = srvSel.value;
+    srvSel.innerHTML = '';
+    for (const s of state.servers) {
+        const opt = document.createElement('option');
+        opt.value = String(s.id_server);
+        opt.textContent = `${s.name} (${s.ping_ms} ms)`;
+        srvSel.appendChild(opt);
+    }
+    if (prevVal && state.servers.some((s) => String(s.id_server) === prevVal)) {
+        srvSel.value = prevVal;
+    } else if (state.selectedServerId) {
+        srvSel.value = String(state.selectedServerId);
+    }
 }
 
 function renderTelemetry() {
@@ -459,7 +475,8 @@ $('btn-apply-promo').addEventListener('click', async () => {
 });
 
 $('btn-desktop-gen-key').addEventListener('click', async () => {
-    const srv = getSelectedServer() || state.servers[0];
+    const pickedId = Number($('desktop-key-server').value);
+    const srv = state.servers.find((s) => s.id_server === pickedId) || getSelectedServer() || state.servers[0];
     if (!srv) return;
     const res = await api('POST', '/vpn/keys/generate', { id_server: srv.id_server });
     if (res.ok) {
@@ -510,27 +527,37 @@ async function renderBilling() {
         grid.appendChild(card);
     }
 
+    $('vless-count-title').textContent = state.keys.length
+        ? `ЭКСПОРТ КОНФИГУРАЦИИ VLESS / QR (${state.keys.length})`
+        : 'ЭКСПОРТ КОНФИГУРАЦИИ VLESS / QR';
+
     const vBox = $('desktop-vless-box');
-    const primary = state.keys[0];
-    if (primary) {
-        let qrUrl = '';
-        try {
-            qrUrl = await window.QRCode.toDataURL(primary.vless_uri, { width: 120, margin: 1 });
-        } catch { }
-        vBox.innerHTML = `
-            ${qrUrl ? `<img class="qr-img" src="${qrUrl}" alt="QR VLESS" />` : ''}
-            <div style="flex:1;min-width:0;">
-                <div class="toggle-sub" style="margin-bottom:4px;">${primary.server_name} · ${primary.ping_ms} ms</div>
-                <div class="uri-text">${primary.vless_uri}</div>
-                <button class="btn-secondary small" id="btn-copy-vless">Копировать ключ</button>
-            </div>
-        `;
-        $('btn-copy-vless').addEventListener('click', async () => {
-            await invoke('app:copy', { text: primary.vless_uri });
-            showToast('Ключ VLESS скопирован в буфер Windows');
-        });
+    vBox.innerHTML = '';
+    if (state.keys.length > 0) {
+        for (const k of state.keys) {
+            let qrUrl = '';
+            try {
+                qrUrl = await window.QRCode.toDataURL(k.vless_uri, { width: 120, margin: 1 });
+            } catch { }
+            const item = document.createElement('div');
+            item.className = 'vless-item';
+            item.innerHTML = `
+                ${qrUrl ? `<img class="qr-img" src="${qrUrl}" alt="QR VLESS" />` : ''}
+                <div style="flex:1;min-width:0;">
+                    <div class="toggle-sub" style="margin-bottom:4px;">${k.server_name}${k.city ? ` (${k.city})` : ''} · ${k.ping_ms} ms</div>
+                    <div class="uri-text"></div>
+                    <button class="btn-secondary small">Копировать ключ</button>
+                </div>
+            `;
+            item.querySelector('.uri-text').textContent = k.vless_uri;
+            item.querySelector('button').addEventListener('click', async () => {
+                await invoke('app:copy', { text: k.vless_uri });
+                showToast('Ключ VLESS скопирован в буфер Windows');
+            });
+            vBox.appendChild(item);
+        }
     } else {
-        vBox.innerHTML = '<span class="toggle-sub">Оформите тариф выше, чтобы получить VLESS-ключ и QR-код.</span>';
+        vBox.innerHTML = '<div class="vless-item"><span class="toggle-sub">Оформите тариф выше, чтобы получить VLESS-ключ и QR-код.</span></div>';
     }
 }
 

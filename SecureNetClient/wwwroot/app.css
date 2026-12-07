@@ -837,7 +837,22 @@ kbd {
     margin-bottom: 10px;
 }
 
+.small-select {
+    padding: 5px 8px;
+    font-size: 12px;
+    max-width: 170px;
+}
+
 .vless-box {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 255px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.vless-item {
     background: #0b1016;
     border: 1px solid #1c2735;
     border-radius: 8px;
